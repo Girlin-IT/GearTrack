@@ -6,6 +6,13 @@
 
 import { dataService } from './dataService.js';
 
+function makeElement(tag, text, className) {
+    const element = document.createElement(tag);
+    element.textContent = text;
+    if (className) element.className = className;
+    return element;
+}
+
 window.addEventListener("DOMContentLoaded", start);
 
 /**
@@ -26,12 +33,22 @@ async function renderEquipmentList() {
     const container = document.getElementById('equipment-list');
     const items = await dataService.getEquipment();
 
-    container.innerHTML = items.map(item => `
-    <li class="equipment-card status-${item.status}">
-        <h3>${item.name}</h3>
-        <span class="badge">${item.category}</span>
-        <p>Status: <strong>${item.status}</strong></p>
-    </li>`).join('');
+    container.replaceChildren();
+
+    items.forEach(item => {
+        const card = document.createElement('li');
+        card.className = `equipment-card status-${item.status}`;
+
+        const status = document.createElement('p');
+        status.append('Status: ', makeElement('strong', item.status));
+
+        card.append(
+            makeElement('h3', item.name),
+            makeElement('span', item.category, 'badge'),
+            status
+        );
+        container.append(card);
+    });
 }
 
 /**
@@ -48,14 +65,22 @@ async function renderActiveLoans() {
         return;
     }
 
-    container.innerHTML = loans.map(loan => {
+    container.replaceChildren();
+
+    loans.forEach(loan => {
         const item = equipment.find(e => e.id === loan.equipmentId);
-        return `
-    <div class="loan-card" data-loan-id="${loan.id}">
-        <h4>${item ? item.name : 'Unknown Equipment'}</h4>
-        <p><strong>Borrower:</strong> ${loan.borrowerName} (${loan.borrowerEmail})</p>
-        <p><strong>Due Date:</strong> ${loan.dueDate}</p>
-    </div>
-    `;
-    }).join('');
+
+        const card = document.createElement('div');
+        card.className = 'loan-card';
+        card.dataset.loanId = loan.id;
+
+        const borrower = document.createElement('p');
+        borrower.append(makeElement('strong', 'Borrower:'), ` ${loan.borrowerName} (${loan.borrowerEmail})`);
+
+        const due = document.createElement('p');
+        due.append(makeElement('strong', 'Due Date:'), ` ${loan.dueDate}`);
+
+        card.append(makeElement('h4', item ? item.name : 'Unknown Equipment'), borrower, due);
+        container.append(card);
+    });
 }
