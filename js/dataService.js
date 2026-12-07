@@ -118,5 +118,29 @@ export const dataService = {
         }
 
         return newLoan;
+    },
+
+    /**
+     * Mark a loan as returned and set its equipment back to available.
+     * @param {string} loanId - The ID of the loan being returned.
+     * @returns {Promise<Loan|null>} The updated loan, or null if no active loan has that ID.
+     */
+    async returnLoan(loanId) {
+        const loans = await this.getLoans();
+        const loan = loans.find(l => l.id === loanId);
+        if (!loan || loan.status !== 'active') {
+            return null;
+        }
+        loan.status = 'returned';
+        localStorage.setItem(STORAGE_KEYS.LOANS, JSON.stringify(loans));
+
+        const equipment = await this.getEquipment();
+        const item = equipment.find(e => e.id === loan.equipmentId);
+        if (item) {
+            item.status = 'available';
+            localStorage.setItem(STORAGE_KEYS.EQUIPMENT, JSON.stringify(equipment));
+        }
+
+        return loan;
     }
 };

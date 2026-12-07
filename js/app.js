@@ -59,15 +59,16 @@ async function renderActiveLoans() {
     const container = document.getElementById('active-loans-list');
     const loans = await dataService.getLoans();
     const equipment = await dataService.getEquipment();
-
-    if (loans.length === 0) {
-        container.innerHTML = '<p>No active loans.</p>';
-        return;
-    }
+    const activeLoans = loans.filter(loan => loan.status === 'active');
 
     container.replaceChildren();
 
-    loans.forEach(loan => {
+    if (activeLoans.length === 0) {
+        container.append(makeElement('p', 'No active loans.'));
+        return;
+    }
+
+    activeLoans.forEach(loan => {
         const item = equipment.find(e => e.id === loan.equipmentId);
 
         const card = document.createElement('div');
