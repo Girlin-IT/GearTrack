@@ -76,6 +76,20 @@ function seedInitialData() {
 
 seedInitialData();
 
+/**
+ * Create a loan ID that is not already used by any existing loan.
+ * @param {Loan[]} existingLoans - The loans already saved.
+ * @returns {string} A new, unique loan ID.
+ */
+function createLoanId(existingLoans) {
+    const usedIds = new Set(existingLoans.map(loan => loan.id));
+    let id;
+    do {
+        id = `LN-${crypto.randomUUID()}`;
+    } while (usedIds.has(id));
+    return id;
+}
+
 export const dataService = {
     /**
      * Load equipment data from localStorage.
@@ -99,23 +113,32 @@ export const dataService = {
      * Save a new loan record and update the equipment status.
      * @param {NewLoanData} loanData - Information about the new loan.
      * @returns {Promise<Loan>} The newly created loan record.
+     * @throws {Error} If the equipment does not exist or is already loaned.
      */
     async saveLoan(loanData) {
+        const equipment = await this.getEquipment();
+        const item = equipment.find(e => e.id === loanData.equipmentId);
+        if (!item) {
+            throw new Error('This equipment could not be found.');
+        }
+        if (item.status !== 'available') {
+            throw new Error(`${item.name} is already on loan.`);
+        }
+
         const loans = await this.getLoans();
         const newLoan = {
-            id: `LN-${Date.now().toString().slice(-4)}`,
-            status: 'active',
-            ...loanData
+            id: createLoanId(loans),
+            equipmentId: loanData.equipmentId,
+            borrowerName: loanData.borrowerName,
+            borrowerEmail: loanData.borrowerEmail,
+            dueDate: loanData.dueDate,
+            status: 'active'
         };
         loans.push(newLoan);
         localStorage.setItem(STORAGE_KEYS.LOANS, JSON.stringify(loans));
 
-        const equipment = await this.getEquipment();
-        const item = equipment.find(e => e.id === loanData.equipmentId);
-        if (item) {
-            item.status = 'loaned';
-            localStorage.setItem(STORAGE_KEYS.EQUIPMENT, JSON.stringify(equipment));
-        }
+        item.status = 'loaned';
+        localStorage.setItem(STORAGE_KEYS.EQUIPMENT, JSON.stringify(equipment));
 
         return newLoan;
     },

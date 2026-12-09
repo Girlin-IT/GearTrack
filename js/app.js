@@ -20,8 +20,118 @@ window.addEventListener("DOMContentLoaded", start);
  */
 
 function start() {
+    setupCheckoutModal();
     renderEquipmentList();
     renderActiveLoans();
+}
+
+/**
+ * Get today's local date as a YYYY-MM-DD string, the same format a date input uses.
+ * @returns {string} Today's date.
+ */
+function getTodayString() {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const day = String(today.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+}
+
+/**
+ * Check the checkout form values and list anything that is wrong.
+ * @param {{borrowerName: string, borrowerEmail: string, dueDate: string}} loanData - The form values.
+ * @returns {string[]} Error messages. An empty array means the data is valid.
+ */
+function validateLoanData(loanData) {
+    const errors = [];
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+
+    if (loanData.borrowerName === '') {
+        errors.push('Please enter the borrower\'s name.');
+    }
+    if (!emailPattern.test(loanData.borrowerEmail)) {
+        errors.push('Please enter a valid email address, like name@college.ac.uk.');
+    }
+    if (!datePattern.test(loanData.dueDate)) {
+        errors.push('Please choose a return date.');
+    } else if (loanData.dueDate < getTodayString()) {
+        errors.push('The return date cannot be in the past.');
+    }
+
+    return errors;
+}
+
+/**
+ * Show error messages in the checkout modal's error area.
+ * Passing an empty array clears the area.
+ * @param {string[]} messages - The error messages to show.
+ */
+function showCheckoutErrors(messages) {
+    const errorArea = document.getElementById('checkout-error');
+    errorArea.replaceChildren(...messages.map(message => makeElement('p', message)));
+}
+
+/**
+ * Open the checkout modal for one piece of equipment.
+ * @param {import('./dataService.js').Equipment} item - The equipment being checked out.
+ */
+function openCheckoutModal(item) {
+    const modal = document.getElementById('checkout-modal');
+    const form = document.getElementById('checkout-form');
+
+    form.reset();
+    showCheckoutErrors([]);
+    document.getElementById('return-date').min = getTodayString();
+    document.getElementById('checkout-item').textContent = `${item.name} (${item.id})`;
+    modal.dataset.equipmentId = item.id;
+
+    modal.showModal();
+    document.getElementById('borrower-name').focus();
+}
+
+/**
+ * Attach the event listeners for the checkout modal. Runs once on page load.
+ */
+function setupCheckoutModal() {
+    const modal = document.getElementById('checkout-modal');
+    const form = document.getElementById('checkout-form');
+    const submitButton = document.getElementById('checkout-submit');
+
+    document.getElementById('checkout-cancel').addEventListener('click', () => {
+        modal.close();
+    });
+
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+
+        const loanData = {
+            equipmentId: modal.dataset.equipmentId,
+            borrowerName: document.getElementById('borrower-name').value.trim(),
+            borrowerEmail: document.getElementById('borrower-email').value.trim(),
+            dueDate: document.getElementById('return-date').value
+        };
+
+        const errors = validateLoanData(loanData);
+        if (errors.length > 0) {
+            showCheckoutErrors(errors);
+            return;
+        }
+
+        submitButton.disabled = true;
+        try {
+            await dataService.saveLoan(loanData);
+        } catch (error) {
+            showCheckoutErrors([error.message]);
+            return;
+        } finally {
+            submitButton.disabled = false;
+        }
+
+        modal.close();
+        await renderEquipmentList();
+        await renderActiveLoans();
+    });
 }
 
 /**
@@ -47,6 +157,15 @@ async function renderEquipmentList() {
             makeElement('span', item.category, 'badge'),
             status
         );
+
+        if (item.status === 'available') {
+            const checkoutButton = makeElement('button', 'Checkout', 'btn');
+            checkoutButton.type = 'button';
+            checkoutButton.setAttribute('aria-label', `Checkout ${item.name}`);
+            checkoutButton.addEventListener('click', () => openCheckoutModal(item));
+            card.append(checkoutButton);
+        }
+
         container.append(card);
     });
 }
@@ -81,7 +200,15 @@ async function renderActiveLoans() {
         const due = document.createElement('p');
         due.append(makeElement('strong', 'Due Date:'), ` ${loan.dueDate}`);
 
-        card.append(makeElement('h4', item ? item.name : 'Unknown Equipment'), borrower, due);
+        const returnButton = makeElement('button', 'Mark Returned', 'btn');
+        returnButton.type = 'button';
+        returnButton.addEventListener('click', async () => {
+            await dataService.returnLoan(loan.id);
+            await renderEquipmentList();
+            await renderActiveLoans();
+        });
+
+        card.append(makeElement('h4', item ? item.name : 'Unknown Equipment'), borrower, due, returnButton);
         container.append(card);
     });
 }

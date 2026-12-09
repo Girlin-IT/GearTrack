@@ -1,0 +1,63 @@
+# Architecture decisions
+
+## ADR 001: Fix DOM-based XSS by building cards with createElement and textContent
+Date: 30 Nov  2026
+Status: Accepted
+Ticket: GT-103
+
+**Context**
+The starter code built the equipment and loan cards by putting user data into template strings and setting innerHTML. I tested it by saving an equipment name of `<img src="x" onerror="alert(1)">`. The browser treated it as real HTML and ran it (broken image, alert popup). Anyone who can type into a name or email field could run code in every other user's browser.
+
+**Decision**
+Rebuild the cards with document.createElement and set the text with textContent. A small makeElement helper does this so the same three lines are not repeated for every element.
+
+**Alternatives considered**
+- A clean-up helper that swaps < and > for safe versions before the text goes into innerHTML. Rejected because I would have to remember to call it on every value, every time, and a missed one would bring the bug back silently.
+- A sanitising library. Rejected because it adds a dependency to a small project that does not need one.
+
+**Consequences**
+- Safer by default: the browser never reads user text as HTML, and new features are protected as long as they use makeElement.
+- The code is longer and a little harder to read than template strings.
+- The bad text is still stored in localStorage and shown as plain words, so the fix is on the output side only. Validating input on the way in could be added later.
+
+## ADR 002: Keep returned loans with a status of 'returned' instead of deleting them
+Date: 7 Dec 2026
+Status: Accepted
+Ticket: GT-104
+
+**Context**
+GT-104 needs a Return action on each active loan. When a loan is returned, its card has to leave the Active Loans list and the equipment has to become available again. The starter code already gives every loan a status field that can be 'active' or 'returned', so I had to decide what happens to the loan record itself when the equipment comes back.
+
+**Decision**
+returnLoan(loanId) in dataService.js sets the loan's status to 'returned' and saves it, then sets the matching equipment back to 'available'. The loan record stays in storage. renderActiveLoans in app.js only shows loans whose status is 'active'. If the loan does not exist or is already returned, returnLoan does nothing and returns null, so the same loan cannot be returned twice. All of this happens in dataService.js, so app.js never touches localStorage.
+
+**Alternatives considered**
+- Delete the loan from storage when it is returned. This is simpler, but the history is lost. Later features such as usage stats or a CSV export would have no past loans to work from, and the starter code already had 'returned' as a status.
+- Hide the card in app.js only, without saving anything. Rejected because the loan would come back on every page refresh and the equipment would still say loaned.
+
+**Consequences**
+- Loan history is kept, so features that need past loans can be added later without changing the data.
+- The Active Loans list has to filter by status, which is an extra step in renderActiveLoans.
+- localStorage slowly fills up with old loans, which matters little for a small app like this.
+- There is no screen for viewing returned loans yet. They are stored but not shown.
+
+## ADR 003: Build the checkout form with the native dialog element
+Date: 8 Dec 2026
+Status: Accepted
+Ticket: GT-101
+
+**Context**
+GT-101 needs a modal form for Borrower Name, Borrower Email and Return Date. A modal has to cover the page, stop the user clicking behind it, close when they press Escape, and work with a keyboard and screen reader.
+
+**Decision**
+Use the native HTML dialog element and open it with showModal(). The form checks the name, email and return date before calling dataService.saveLoan, and shows errors in an element with role="alert" without closing the modal.
+
+**Alternatives considered**
+- A modal built from a div with a dark overlay, shown and hidden with JavaScript. Rejected because I would have to write the focus handling, the Escape key and the click-blocking myself, and it is easy to get one of them wrong.
+- A modal library. Rejected because it adds a dependency for one form.
+
+**Consequences**
+- The browser handles focus, Escape and the backdrop, which helps keyboard and screen reader users.
+- Less code to write and test.
+- Styling the backdrop is more limited than with a custom overlay.
+- The dialog element needs a reasonably modern browser, which is fine for an internal college tool.
