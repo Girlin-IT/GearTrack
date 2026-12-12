@@ -50,7 +50,7 @@ Ticket: GT-101
 GT-101 needs a modal form for Borrower Name, Borrower Email and Return Date. A modal has to cover the page, stop the user clicking behind it, close when they press Escape, and work with a keyboard and screen reader.
 
 **Decision**
-Use the native HTML dialog element and open it with showModal(). The form checks the name, email and return date before calling dataService.saveLoan, and shows errors in an element with role="alert" without closing the modal.
+Use the native HTML dialog element and open it with showModal(). The form checks the name, email and return date before calling dataService.saveLoan, and shows errors in an element with role="alert" without closing the modal. The form has novalidate so the errors appear in my own error area, not the browser's popups. dataService.saveLoan also refuses equipment that doesn't exist or is already loaned, so the data layer doesn't rely on the form alone.
 
 **Alternatives considered**
 - A modal built from a div with a dark overlay, shown and hidden with JavaScript. Rejected because I would have to write the focus handling, the Escape key and the click-blocking myself, and it is easy to get one of them wrong.
@@ -61,3 +61,26 @@ Use the native HTML dialog element and open it with showModal(). The form checks
 - Less code to write and test.
 - Styling the backdrop is more limited than with a custom overlay.
 - The dialog element needs a reasonably modern browser, which is fine for an internal college tool.
+- Checks happen in two places (the form and saveLoan), so there is a little repeated logic, but a bad loan cannot get into storage even if the form is bypassed.
+- Loan ids are now made with crypto.randomUUID, which only works on localhost, 127.0.0.1 or https, so the app has to be run with Live Server and not opened another way.
+
+## ADR 004: Build the category list from the equipment data
+Date: 12 Dec 2026
+Status: Accepted
+Ticket: GT-102
+
+**Context**
+GT-102 needs a dropdown that filters the equipment list by category. The brief says the categories must come from the data and not be hardcoded in the HTML.
+
+**Decision**
+Read the categories from the equipment returned by dataService.getEquipment, remove duplicates, and build the dropdown options from them, with "All" first. Before the options are rebuilt, the currently selected category is read from the dropdown and put back afterwards, so the filter stays applied when the lists refresh after a checkout or return. If that category no longer exists, it goes back to "All".
+
+**Alternatives considered**
+- Write Cameras, Laptops and Accessories into index.html. Rejected because a new category in the data would never appear in the dropdown.
+- Hide the non-matching cards with CSS instead of rebuilding the list. Rejected because the list is already rebuilt from the data on every refresh, so filtering there keeps one way of drawing cards.
+
+**Consequences**
+- A new category in the data shows up in the dropdown without any code change.
+- The dropdown has to be rebuilt after the data changes.
+- If nothing matches the chosen category, the list shows "No equipment found." instead of a blank panel.
+- The selected category is lost on a page reload, because it is not saved in storage.

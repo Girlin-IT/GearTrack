@@ -21,6 +21,7 @@ window.addEventListener("DOMContentLoaded", start);
 
 function start() {
     setupCheckoutModal();
+    document.getElementById('category-filter').addEventListener('change', renderEquipmentList);
     renderEquipmentList();
     renderActiveLoans();
 }
@@ -135,6 +136,32 @@ function setupCheckoutModal() {
 }
 
 /**
+ * Fill the category dropdown with "All" plus each category found in the equipment data.
+ * The current choice is kept if that category still exists, otherwise it goes back to "All".
+ * @param {import('./dataService.js').Equipment[]} items - All equipment items.
+ * @returns {string} The selected category, or an empty string for "All".
+ */
+function renderCategoryOptions(items) {
+    const select = document.getElementById('category-filter');
+    const previousCategory = select.value;
+    const categories = [...new Set(items.map(item => item.category))]
+        .sort((a, b) => a.localeCompare(b));
+
+    const allOption = makeElement('option', 'All');
+    allOption.value = '';
+
+    const categoryOptions = categories.map(category => {
+        const option = makeElement('option', category);
+        option.value = category;
+        return option;
+    });
+
+    select.replaceChildren(allOption, ...categoryOptions);
+    select.value = categories.includes(previousCategory) ? previousCategory : '';
+    return select.value;
+}
+
+/**
  * Render the equipment list into the page.
  * This loads all equipment items from localStorage via dataService,
  * then creates HTML cards for each item.
@@ -142,10 +169,19 @@ function setupCheckoutModal() {
 async function renderEquipmentList() {
     const container = document.getElementById('equipment-list');
     const items = await dataService.getEquipment();
+    const selectedCategory = renderCategoryOptions(items);
+    const visibleItems = selectedCategory === ''
+        ? items
+        : items.filter(item => item.category === selectedCategory);
 
     container.replaceChildren();
 
-    items.forEach(item => {
+    if (visibleItems.length === 0) {
+        container.append(makeElement('li', 'No equipment found.'));
+        return;
+    }
+
+    visibleItems.forEach(item => {
         const card = document.createElement('li');
         card.className = `equipment-card status-${item.status}`;
 
