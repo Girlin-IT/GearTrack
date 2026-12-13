@@ -39,6 +39,31 @@ function getTodayString() {
 }
 
 /**
+ * Check whether a loan is overdue. A loan due today is not overdue yet.
+ * @param {string} dueDate - The loan's due date as YYYY-MM-DD.
+ * @returns {boolean} True if the due date is earlier than today.
+ */
+function isOverdue(dueDate) {
+    return dueDate < getTodayString();
+}
+
+/**
+ * Update the overdue summary pill at the top of the Active Loans panel.
+ * @param {number} overdueCount - How many active loans are overdue.
+ */
+function renderOverdueSummary(overdueCount) {
+    const pill = document.getElementById('overdue-summary');
+    let text = 'No overdue loans';
+    if (overdueCount === 1) {
+        text = '1 Overdue Loan';
+    } else if (overdueCount > 1) {
+        text = `${overdueCount} Overdue Loans`;
+    }
+    pill.textContent = text;
+    pill.classList.toggle('has-overdue', overdueCount > 0);
+}
+
+/**
  * Check the checkout form values and list anything that is wrong.
  * @param {{borrowerName: string, borrowerEmail: string, dueDate: string}} loanData - The form values.
  * @returns {string[]} Error messages. An empty array means the data is valid.
@@ -215,7 +240,9 @@ async function renderActiveLoans() {
     const loans = await dataService.getLoans();
     const equipment = await dataService.getEquipment();
     const activeLoans = loans.filter(loan => loan.status === 'active');
+    const overdueCount = activeLoans.filter(loan => isOverdue(loan.dueDate)).length;
 
+    renderOverdueSummary(overdueCount);
     container.replaceChildren();
 
     if (activeLoans.length === 0) {
@@ -244,7 +271,14 @@ async function renderActiveLoans() {
             await renderActiveLoans();
         });
 
-        card.append(makeElement('h4', item ? item.name : 'Unknown Equipment'), borrower, due, returnButton);
+        card.append(makeElement('h4', item ? item.name : 'Unknown Equipment'));
+
+        if (isOverdue(loan.dueDate)) {
+            card.classList.add('overdue');
+            card.append(makeElement('span', 'Overdue', 'badge badge-overdue'));
+        }
+
+        card.append(borrower, due, returnButton);
         container.append(card);
     });
 }

@@ -74,7 +74,7 @@
     margin-bottom: 4px;
 }
 
-/* Overdue Loan Highlight (For GT-104) */
+/* Overdue Loan Highlight (GT-105) */
 .loan-card.overdue {
     background-color: var(--danger-bg);
     border-color: #feb2b2;
@@ -83,6 +83,32 @@
 
 .loan-card.overdue p {
     color: var(--danger-text);
+}
+
+.badge-overdue {
+    background-color: var(--danger-text);
+    color: #ffffff;
+}
+
+/* Overdue Summary Pill (GT-105) */
+.status-pill {
+    display: inline-block;
+    margin-bottom: 12px;
+    padding: 4px 12px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    border-radius: 999px;
+    background-color: var(--success-bg);
+    color: var(--success-text);
+}
+
+.status-pill.has-overdue {
+    background-color: var(--danger-bg);
+    color: var(--danger-text);
+}
+
+.status-pill:empty {
+    display: none;
 }
 
 /* Buttons & Inputs (For GT-101) */

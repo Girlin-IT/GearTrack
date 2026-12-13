@@ -84,3 +84,26 @@ Read the categories from the equipment returned by dataService.getEquipment, rem
 - The dropdown has to be rebuilt after the data changes.
 - If nothing matches the chosen category, the list shows "No equipment found." instead of a blank panel.
 - The selected category is lost on a page reload, because it is not saved in storage.
+
+## ADR 005: Work out overdue loans by comparing date strings on every render
+Date: 12 Dec 2026
+Status: Accepted
+Ticket: GT-105
+
+**Context**
+GT-105 needs active loans that are past their return date to be highlighted, with a summary pill at the top of the Active Loans panel showing how many are overdue. Loan due dates are stored as text in the form YYYY-MM-DD.
+
+**Decision**
+An isOverdue helper checks dueDate < getTodayString(), comparing the two dates as text. A loan due today is equal to today, not earlier, so it is not overdue. getTodayString uses the local date. renderActiveLoans counts the overdue loans each time it runs, adds the overdue class and an "Overdue" text badge to those cards, and updates the pill, which has role="status". Because checkout and return both call renderActiveLoans, the pill and the highlighting update after each one.
+
+**Alternatives considered**
+- Turn both dates into Date objects and compare them. Rejected because a date written as YYYY-MM-DD is read as UTC, which can make it a day out against the local date, and the text comparison gives the right order for this format.
+- Show overdue loans with colour only. Rejected because people who cannot see the colour difference would miss the warning, so the card also says "Overdue" in words.
+- Save an "overdue" flag on the loan in storage. Rejected because it would go out of date as days pass, whereas working it out on each render is always correct.
+
+**Consequences**
+- The check is correct whenever the list is drawn, with nothing extra to keep in sync.
+- The comparison only works while dates stay in YYYY-MM-DD format, so a change of format would break it.
+- It depends on the date on the user's computer, so a wrong device clock gives wrong results.
+- The highlight and the pill come from the same count, so they cannot disagree.
+- The pill updates before the "No active loans." check, so it also shows "No overdue loans" when every loan has been returned.
