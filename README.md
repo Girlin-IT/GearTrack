@@ -12,8 +12,8 @@
 - Developer decision log: Decisions.md (my running log of choices as I made them)
 - Planning: Project_checklist.md (what I planned and ticked off) and backlog.md (the tickets)
 - Git history: the commit list on GitHub (small commits, one per ticket where I could)
-- Written walkthrough with screenshots: Walkthrough.pdf in the root of this repository
-- AI declaration: submitted separately on the AI declaration form
+- Written walkthrough with screenshots: submitted alongside this link
+- AI declaration form: submitted alongside this link
 
 ## What I completed
 - Core: GT-101 (checkout modal), GT-102 (category filter), GT-103 (XSS fix), GT-104 (Mark Returned)
