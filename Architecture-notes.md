@@ -24,6 +24,14 @@ Data is stored in the browser's localStorage under two keys, defined in STORAGE_
 
 Only dataService.js touches localStorage. User text is only ever added to the page with textContent, never innerHTML (see ADR 001).
 
+## Order of work
+
+I built GT-103 first so the safe makeElement helper was ready for everything after it. Next, I built GT-104 and GT-101 to complete the loan return and checkout flow, and then added the category filter (GT-102), overdue checks (GT-105), and live search (GT-106) on top of those working lists.
+
+## How I used AI in these ADRs
+
+I used Claude to compare options for each decision and to draft the first structure of these ADRs. For every ADR I chose the option myself, checked the text against my final code, and rewrote anything that did not match. For example, my first draft of ADR 004 described category persistence wrongly, and I corrected it after checking the code. I tested each ticket in the browser myself.
+
 # Architecture decisions
 
 ## ADR 001: Fix DOM-based XSS by building cards with createElement and textContent
