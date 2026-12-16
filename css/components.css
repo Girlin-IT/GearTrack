@@ -152,8 +152,15 @@
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 12px 20px;
     margin-bottom: 16px;
+}
+
+.filter-group {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
 }
 
 .filter-bar label {
@@ -161,6 +168,8 @@
     font-weight: 600;
 }
 
+/* Search box (GT-106) shares the dropdown's look */
+.filter-input,
 .filter-select {
     padding: 6px 10px;
     font: inherit;
@@ -169,12 +178,25 @@
     background-color: var(--card-bg);
     border: 1px solid var(--border-color);
     border-radius: 6px;
+}
+
+.filter-select {
     cursor: pointer;
+}
+
+.filter-input::placeholder {
+    color: var(--text-muted);
+}
+
+.empty-message {
+    font-size: 0.875rem;
+    color: var(--text-muted);
 }
 
 /* Visible keyboard focus */
 .btn:focus-visible,
 .form-field input:focus-visible,
+.filter-input:focus-visible,
 .filter-select:focus-visible {
     outline: 3px solid var(--primary);
     outline-offset: 2px;

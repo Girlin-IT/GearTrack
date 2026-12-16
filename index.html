@@ -19,8 +19,14 @@
         <section class="panel">
             <h2>Available Equipment</h2>
             <div class="filter-bar">
-                <label for="category-filter">Filter by category</label>
-                <select id="category-filter" class="filter-select"></select>
+                <div class="filter-group">
+                    <label for="equipment-search">Search equipment</label>
+                    <input type="search" id="equipment-search" class="filter-input" placeholder="Name or ID" autocomplete="off">
+                </div>
+                <div class="filter-group">
+                    <label for="category-filter">Filter by category</label>
+                    <select id="category-filter" class="filter-select"></select>
+                </div>
             </div>
             <ul id="equipment-list" class="item-list"></ul>
         </section>

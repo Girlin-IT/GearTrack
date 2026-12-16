@@ -22,6 +22,7 @@ window.addEventListener("DOMContentLoaded", start);
 function start() {
     setupCheckoutModal();
     document.getElementById('category-filter').addEventListener('change', renderEquipmentList);
+    document.getElementById('equipment-search').addEventListener('input', debounce(renderEquipmentList, 300));
     renderEquipmentList();
     renderActiveLoans();
 }
@@ -36,6 +37,32 @@ function getTodayString() {
     const month = String(today.getMonth() + 1).padStart(2, '0');
     const day = String(today.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
+}
+
+/**
+ * Wrap a function so it only runs once the calls have stopped for `delay` milliseconds.
+ * Each new call cancels the one waiting before it.
+ * @param {Function} callback - The function to run.
+ * @param {number} delay - How long to wait, in milliseconds.
+ * @returns {Function} The debounced version of the function.
+ */
+function debounce(callback, delay) {
+    let timerId;
+    return (...args) => {
+        clearTimeout(timerId);
+        timerId = setTimeout(() => callback(...args), delay);
+    };
+}
+
+/**
+ * Check whether an equipment item's name or ID contains the search text, ignoring case.
+ * @param {import('./dataService.js').Equipment} item - The equipment item.
+ * @param {string} searchText - Lower-case search text. An empty string matches everything.
+ * @returns {boolean} True if the item matches.
+ */
+function matchesSearch(item, searchText) {
+    return item.name.toLowerCase().includes(searchText)
+        || item.id.toLowerCase().includes(searchText);
 }
 
 /**
@@ -195,14 +222,18 @@ async function renderEquipmentList() {
     const container = document.getElementById('equipment-list');
     const items = await dataService.getEquipment();
     const selectedCategory = renderCategoryOptions(items);
-    const visibleItems = selectedCategory === ''
-        ? items
-        : items.filter(item => item.category === selectedCategory);
+    const searchText = document.getElementById('equipment-search').value.trim().toLowerCase();
+
+    const visibleItems = items.filter(item =>
+        (selectedCategory === '' || item.category === selectedCategory)
+        && matchesSearch(item, searchText)
+    );
 
     container.replaceChildren();
 
     if (visibleItems.length === 0) {
-        container.append(makeElement('li', 'No equipment found.'));
+        const message = searchText === '' ? 'No equipment found.' : 'No equipment matching your search';
+        container.append(makeElement('li', message, 'empty-message'));
         return;
     }
 
