@@ -1,3 +1,29 @@
+# GearTrack: Element 1 Submission
+
+## How to run
+1. Open the project folder in VS Code.
+2. Start it with the Live Server extension (it runs at http://127.0.0.1:5500).
+3. Do not open index.html straight from the file system. The ES modules need a server, and checkout needs localhost.
+4. To reset the data, clear the site data for 127.0.0.1 and refresh. The app reseeds itself.
+
+## Where to find everything
+- Code: index.html (page), css/ (styles), js/app.js (what is shown on screen), js/dataService.js (all data access)
+- ADRs: Architecture-notes.md, under the heading "Architecture decisions" (ADR 001 to ADR 005, each with its ticket)
+- Developer decision log: Decisions.md (my running log of choices as I made them)
+- Planning: Project_checklist.md (what I planned and ticked off) and backlog.md (the tickets)
+- Git history: the commit list on GitHub (small commits, one per ticket where I could)
+- Written walkthrough with screenshots: Walkthrough.pdf in the root of this repository
+- AI declaration: submitted separately on the AI declaration form
+
+## What I completed
+- Core: GT-101 (checkout modal), GT-102 (category filter), GT-103 (XSS fix), GT-104 (Mark Returned)
+- Stretch: GT-105 (overdue highlight and pill), GT-106 (live search with debounce)
+
+---
+
+(The original starter README is below)
+
+
 # GearTrack — Department Equipment Loan Manager
 
 GearTrack is an internal web application used by college department staff to manage the loaning of shared equipment (cameras, laptops, tripods, and tools) to students and faculty.

@@ -1,3 +1,29 @@
+# Structure and data flow
+
+## Files
+
+- index.html: the page layout, including the checkout dialog, the search box and the category dropdown.
+- css/main.css and css/components.css: the page styles and the styles for cards, badges and the status pill.
+- js/app.js: everything the user sees and does. It builds the lists, handles clicks, validates the checkout form and shows messages.
+- js/dataService.js: the only file that reads or writes localStorage. It holds the equipment and loan data and the functions that change it, such as saveLoan and returnLoan.
+
+## Data
+
+Data is stored in the browser's localStorage under two keys, defined in STORAGE_KEYS: geartrack_equipment and geartrack_loans. Each loan has a status of 'active' or 'returned'. Equipment has a status of 'available' or 'loaned'.
+
+## How data flows
+
+1. app.js asks dataService for the equipment and loans. These calls are async, so the interface does not depend on how the data is stored.
+2. app.js filters the equipment using the category dropdown and the search box, then builds the Available Equipment cards with createElement and textContent.
+3. app.js builds the Active Loans cards from loans with the status 'active'. It marks a loan overdue if its due date is before today.
+4. When the user checks out an item, the dialog opens. app.js validates the form and calls saveLoan. dataService checks the data again, saves the loan and marks the equipment as loaned.
+5. When the user clicks Mark Returned, app.js calls returnLoan. dataService sets the loan to 'returned' and the equipment to 'available'.
+6. After either change, app.js reloads the data and redraws both lists.
+
+## Rules
+
+Only dataService.js touches localStorage. User text is only ever added to the page with textContent, never innerHTML (see ADR 001).
+
 # Architecture decisions
 
 ## ADR 001: Fix DOM-based XSS by building cards with createElement and textContent
